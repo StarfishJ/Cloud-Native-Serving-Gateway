@@ -1,0 +1,31 @@
+# builder stage
+FROM golang:latest AS builder
+
+WORKDIR /app
+
+# copy go.mod and go.sum
+COPY go.mod go.sum* ./
+
+# download dependencies
+RUN go mod download
+
+# copy source code
+COPY . .
+
+# update go.mod if needed
+RUN go mod tidy
+
+# build worker application
+RUN CGO_ENABLED=0 GOOS=linux go build -o worker ./cmd/worker
+
+# runtime stage
+FROM alpine:latest
+
+WORKDIR /root/
+
+# copy binary from builder stage
+COPY --from=builder /app/worker .
+
+# run worker application
+CMD ["./worker"]
+
